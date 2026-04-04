@@ -1,20 +1,19 @@
 import { useState } from "react";
 import { p2pPayments, contacts } from "../data/mockData";
 import { Send, Split, X, Check } from "lucide-react";
+import { calculateShare, toggleContact, formatAmount } from "../utils/splitCalc";
 
 function SplitModal({ transaction, onClose }) {
   const [selected, setSelected] = useState([]);
   const [total, setTotal] = useState(Math.abs(transaction.amount).toString());
 
-  const toggleContact = (id) => {
-    setSelected((prev) =>
-      prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]
-    );
+  const handleToggle = (id) => {
+    setSelected((prev) => toggleContact(prev, id));
   };
 
   const totalNum = parseFloat(total) || 0;
   const count = selected.length;
-  const perPerson = count > 0 ? totalNum / count : 0;
+  const perPerson = calculateShare(totalNum, count);
 
   return (
     <div className="split-overlay" onClick={onClose}>
@@ -49,7 +48,7 @@ function SplitModal({ transaction, onClose }) {
               <button
                 key={c.id}
                 className={`split-contact-row ${isSelected ? "selected" : ""}`}
-                onClick={() => toggleContact(c.id)}
+                onClick={() => handleToggle(c.id)}
               >
                 <div className="p2p-avatar split-contact-avatar" style={{ background: c.color }}>
                   {c.avatar}
@@ -80,14 +79,14 @@ function SplitModal({ transaction, onClose }) {
                     {c.name}
                   </div>
                   <div className="split-share">
-                    ₹{perPerson.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                    ₹{formatAmount(perPerson)}
                   </div>
                 </div>
               );
             })}
             <div className="split-breakdown-total">
               <span>Total</span>
-              <span>₹{totalNum.toLocaleString("en-US", { minimumFractionDigits: 2 })}</span>
+              <span>₹{formatAmount(totalNum)}</span>
             </div>
           </div>
         )}
@@ -95,7 +94,7 @@ function SplitModal({ transaction, onClose }) {
         <button className="send-btn" style={{ marginTop: count > 0 ? 16 : 16 }} disabled={count === 0}>
           <Send size={14} />
           {count > 0
-            ? `Request ₹${perPerson.toLocaleString("en-US", { minimumFractionDigits: 2 })} from ${count} ${count === 1 ? "person" : "people"}`
+            ? `Request ₹${formatAmount(perPerson)} from ${count} ${count === 1 ? "person" : "people"}`
             : "Select people to split"}
         </button>
       </div>

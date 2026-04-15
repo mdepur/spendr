@@ -1,20 +1,15 @@
 import { useState } from "react";
 import { p2pPayments, contacts } from "../data/mockData";
 import { Send, Split, X, Check } from "lucide-react";
+import { calculateShare, toggleContact, canConfirm, initAmount } from "../utils/splitPayment";
 
 function SplitModal({ transaction, onClose }) {
   const [selected, setSelected] = useState([]);
-  const [amount, setAmount] = useState(Math.abs(transaction.amount).toString());
+  const [amount, setAmount] = useState(initAmount(transaction.amount).toString());
 
   const total = parseFloat(amount) || 0;
   const count = selected.length;
-  const share = count > 0 ? total / count : 0;
-
-  function toggleContact(id) {
-    setSelected((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
-  }
+  const share = calculateShare(total, count);
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -59,7 +54,7 @@ function SplitModal({ transaction, onClose }) {
               <button
                 key={c.id}
                 className={`split-contact-item${checked ? " selected" : ""}`}
-                onClick={() => toggleContact(c.id)}
+                onClick={() => setSelected((prev) => toggleContact(prev, c.id))}
               >
                 <div className="p2p-avatar" style={{ background: c.color, width: 32, height: 32, fontSize: 10 }}>
                   {c.avatar}
@@ -92,7 +87,7 @@ function SplitModal({ transaction, onClose }) {
           <button className="modal-cancel" onClick={onClose}>Cancel</button>
           <button
             className="modal-confirm"
-            disabled={count === 0 || total === 0}
+            disabled={!canConfirm(count, total)}
             onClick={onClose}
           >
             <Split size={13} />
